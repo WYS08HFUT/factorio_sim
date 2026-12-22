@@ -13,7 +13,7 @@ let stopPrevious=()=>{};
 function mount(data,initial){
  stopPrevious();stopPrevious=()=>pause();
  const frames=data.frames;
- if(!frames?.length||!data.actual||!data.terrain||!data.measurements?.length)throw Error('请选择 record_replay.py 生成的录制 JSON');
+ if(!frames?.length||!data.actual||!data.terrain||!data.measurements?.length)throw Error('请选择 scripts/record_replay.py 生成的录制 JSON');
  $('cp').replaceChildren();
 const base=frames[0].tick,endTick=frames.at(-1).tick-base,ready=data.measurements[0].tick-base;
 const label={coal:'煤矿',iron:'铁矿',copper:'铜矿',grid:'供电',cu_wire:'铜板 · 线缆',cu_body:'铜板 · 低密度结构',cu_cell:'铜板 · 电池',fe_board:'铁板 · 电路',fe_chem:'铁板 · 化工',fe_gear:'铁板 · 齿轮',fe_frame:'铁板 · 框架',fe_body:'铁板 · 结构',steel_body:'钢材 · 结构',steel_frame:'钢材 · 框架',plastic:'塑料',sulfur:'硫磺',acid:'硫酸',cell:'电池',wire:'铜线',board:'电子电路',red:'高级电路',gear:'齿轮',engine:'发动机',motor:'电动机',cpu:'处理器',frame:'机器人框架',body:'低密度结构'};
@@ -158,7 +158,7 @@ async function openRun(key,tick){
 async function library(preferred,tick){
  try{
   const keys=await get('/api/recordings');
-  if(!keys.length)throw Error('result/replay/ 暂无录制，请先运行 record_replay.py');
+  if(!keys.length)throw Error('result/replay/ 暂无录制，请先运行 scripts/record_replay.py');
   $('run').replaceChildren(...keys.map(k=>new Option(k.toUpperCase().replace('_','-'),k)));
   const key=keys.includes(preferred)?preferred:keys.includes('milp')?'milp':keys[0];
   $('run').value=key;

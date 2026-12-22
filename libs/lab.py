@@ -1,6 +1,5 @@
 """Generate an isolated FLE lab Compose file for creation or replay."""
 
-import argparse
 import hashlib
 import json
 import shutil
@@ -10,11 +9,13 @@ from zipfile import ZipFile
 import yaml
 from fle.cluster import run_envs
 
+from libs.experiment_paths import LAB_DIR
+
 
 def generate(seed, snapshot=None):
     if not 0 <= seed < 2**32:
         raise ValueError("Expected an unsigned 32-bit seed")
-    root = Path(".lab").resolve() / str(seed)
+    root = LAB_DIR / str(seed)
     config = root / "config"
     package = Path(run_envs.__file__).parent
     shutil.copytree(package / "config", config, dirs_exist_ok=True)
@@ -57,11 +58,3 @@ def generate(seed, snapshot=None):
     output = root / "compose.yaml"
     output.write_text(yaml.safe_dump(compose, sort_keys=False))
     return output
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--seed", type=int, default=44340)
-    parser.add_argument("--snapshot", type=Path)
-    args = parser.parse_args()
-    print(generate(args.seed, args.snapshot))

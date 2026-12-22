@@ -2,6 +2,7 @@
 
 from collections import Counter, deque
 from math import floor
+
 from ortools.sat.python import cp_model
 
 N, E, S, W = 0, 4, 8, 12

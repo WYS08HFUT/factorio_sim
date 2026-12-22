@@ -9,7 +9,7 @@
 在 factorio_sim 目录使用上层 uv 项目环境。离线实验只需要 Python 和 OR-Tools（实测 9.15.6755）。
 
 ```bash
-uv run --no-sync python benchmark.py
+uv run --no-sync python scripts/benchmark.py
 uv run --no-sync python -m unittest -v
 ```
 
@@ -21,12 +21,12 @@ instance.json 来自 FLE 0.4.3 的 default_lab_scenario 和 iron_plate_throughpu
 
 ```bash
 # 使用已有 .lab/baseline.zip，核对哈希后逐次重载副本
-uv run --no-sync python capture.py --verify
+uv run --no-sync python scripts/capture.py --verify
 ```
 
-新建基准运行 `uv run --no-sync python capture.py`，会更新 .lab/baseline.zip、instance.json 和 lab.py 生成的 Compose 配置，之后重新运行 benchmark.py。新开局的初始化耗时会改变 tick，跨实验共享原始存档及匹配的 JSON。 .lab/ 被 Git 忽略，请单独保留基准存档。
+新建基准运行 `uv run --no-sync python scripts/capture.py`，会更新 .lab/baseline.zip、instance.json 和 scripts/lab.py 生成的 Compose 配置，之后重新运行 scripts/benchmark.py。新开局的初始化耗时会改变 tick，跨实验共享原始存档及匹配的 JSON。 .lab/ 被 Git 忽略，请单独保留基准存档。
 
-lab 蓝图已有地形。单独使用 lab.py 的命令行种子不能保证地表种子。capture.py 在 FLE 初始化前将地表生成设置改为 44340，已生成地块保持原样。初始化任务库存、科技后暂停，移除 storage 中不能存档的 Lua 函数。此存档适合读取状态，后续在线执行需重新加载 FLE 工具脚本并避免重置世界。重载比较 tick、地表种子、角色位置、库存、已研究科技数量、原点周围 256×256 区域资源总量和铁矿坐标及储量、配方、机器参数与采矿加成，不比较整个游戏内存。
+lab 蓝图已有地形。单独使用 scripts/lab.py 的命令行种子不能保证地表种子。scripts/capture.py 在 FLE 初始化前将地表生成设置改为 44340，已生成地块保持原样。初始化任务库存、科技后暂停，移除 storage 中不能存档的 Lua 函数。此存档适合读取状态，后续在线执行需重新加载 FLE 工具脚本并避免重置世界。重载比较 tick、地表种子、角色位置、库存、已研究科技数量、原点周围 256×256 区域资源总量和铁矿坐标及储量、配方、机器参数与采矿加成，不比较整个游戏内存。
 
 ## 模型范围
 
@@ -39,38 +39,38 @@ Greedy 按需逐台添加，GLOP 允许分数设备，SCIP 使用整数设备和
 在已有 .lab/baseline.zip 和本地 headless 环境下运行以下命令。
 
 ```bash
-uv run --no-sync python play.py
+uv run --no-sync python scripts/play.py
 ```
 
-每次先校验存档哈希，在 .lab/factorio/saves/phase3.zip 副本上核对初始状态。layout.py 枚举铁矿北缘的 2×2 矿机位置和附近石炉位置，固定向北输送，两个燃烧机械臂均朝南取料。剔除占地重叠方案，BFS 在未占用格上寻找最短传送带路径，CP-SAT 在候选中按库存约束选择设备最少、其次离原点近的方案。仅针对该地图和单条生产线。地形和已有实体由游戏 can_place_entity 最后检查，失败时停止。
+每次先校验存档哈希，在 .lab/factorio/saves/phase3.zip 副本上核对初始状态。libs/layout.py 枚举铁矿北缘的 2×2 矿机位置和附近石炉位置，固定向北输送，两个燃烧机械臂均朝南取料。剔除占地重叠方案，BFS 在未占用格上寻找最短传送带路径，CP-SAT 在候选中按库存约束选择设备最少、其次离原点近的方案。仅针对该地图和单条生产线。地形和已有实体由游戏 can_place_entity 最后检查，失败时停止。
 
-play.py 通过 RCON 在暂停时直接建造，扣除库存并一次性分配 42 块煤，未模拟角色走动和建造距离。评测时不补料。预热 3600 tick，之后三个 3600 tick 窗口每个都要求石炉完成数和木箱净增量各至少 16。`result/phase3.json` 保存布局、各窗口计数和验收结果。使用独立评测器，未调用 FLE ThroughputTask.verify。成品存档停在最后一次采样，重跑覆盖该副本与报告，基准存档不变。
+scripts/play.py 通过 RCON 在暂停时直接建造，扣除库存并一次性分配 42 块煤，未模拟角色走动和建造距离。评测时不补料。预热 3600 tick，之后三个 3600 tick 窗口每个都要求石炉完成数和木箱净增量各至少 16。`result/phase3.json` 保存布局、各窗口计数和验收结果。使用独立评测器，未调用 FLE ThroughputTask.verify。成品存档停在最后一次采样，重跑覆盖该副本与报告，基准存档不变。
 
 ## Automation science pack 红瓶
 
-运行 `uv run --no-sync python science.py`。使用相同的基准存档及 lab 库存。固定布局适用于 seed 44340 的这张地图。两台铜矿机和三台铁矿机各直接向石炉供矿，铁板制齿轮，铜板与齿轮分别从南北两侧进入三台红瓶组装机。岸边泵、锅炉和蒸汽机供电。建造时分配 250 块库存煤，没有自动补煤。沿用 RCON 部署与独立验收，预热一分钟后连续三分钟分别检查产量和入箱量。每次运行覆盖 `result/science.json` 与 .lab/factorio/saves/science.zip。报告 details 中各行依次记录机器横坐标、累计完成次数与游戏状态码。
+运行 `uv run --no-sync python scripts/science.py`。使用相同的基准存档及 lab 库存。固定布局适用于 seed 44340 的这张地图。两台铜矿机和三台铁矿机各直接向石炉供矿，铁板制齿轮，铜板与齿轮分别从南北两侧进入三台红瓶组装机。岸边泵、锅炉和蒸汽机供电。建造时分配 250 块库存煤，没有自动补煤。沿用 RCON 部署与独立验收，预热一分钟后连续三分钟分别检查产量和入箱量。每次运行覆盖 `result/science.json` 与 .lab/factorio/saves/science.zip。报告 details 中各行依次记录机器横坐标、累计完成次数与游戏状态码。
 
 ## Logistic science pack 绿瓶
 
-运行 `uv run --no-sync python green.py`。脚本校验原始 .lab/baseline.zip 的哈希和开局状态，覆盖独立副本 .lab/factorio/saves/green.zip 和报告 `result/green.json`。沿用红瓶的独立验收方式，预热 3600 tick，接下来三个 3600 tick 窗口每个都要求组装机完成量和木箱净增量分别至少 16。details 每行记录设备 x、y、累计完成次数与状态码。
+运行 `uv run --no-sync python scripts/green.py`。脚本校验原始 .lab/baseline.zip 的哈希和开局状态，覆盖独立副本 .lab/factorio/saves/green.zip 和报告 `result/green.json`。沿用红瓶的独立验收方式，预热 3600 tick，接下来三个 3600 tick 窗口每个都要求组装机完成量和木箱净增量分别至少 16。details 每行记录设备 x、y、累计完成次数与状态码。
 
 布局针对本地图固定。两座石炉供应铜，三座供应电路板和机械臂所需的铁板，另五座供应齿轮和传送带。机械臂与传送带由现场组装，再分两路供给三台绿瓶组装机。建造通过 RCON 一次部署并扣库存，预装 450 块煤，验收期间无补料。未模拟角色走路或长期自动供煤。
 
 ## Chemical science pack 蓝瓶（未达标）
 
-运行 `uv run --no-sync python blue.py`。脚本在原始存档副本上部署固定生产线，写入 `result/blue.json` 和 .lab/factorio/saves/blue.zip。验收失败会在保存报告后以非零状态退出。开局库存供应煤和发动机用的 60 根管道，其他中间品由生产线制造。每次蓝瓶组装完成计 2 个，独立检查木箱净增量。预热一分钟，之后三个一分钟窗口产量和入箱量均为 2、4、4。
+运行 `uv run --no-sync python scripts/blue.py`。脚本在原始存档副本上部署固定生产线，写入 `result/blue.json` 和 .lab/factorio/saves/blue.zip。验收失败会在保存报告后以非零状态退出。开局库存供应煤和发动机用的 60 根管道，其他中间品由生产线制造。每次蓝瓶组装完成计 2 个，独立检查木箱净增量。预热一分钟，之后三个一分钟窗口产量和入箱量均为 2、4、4。
 
-运行 `uv run --no-sync python blue_bound.py` 检查固定配方的乐观上界。假设不增建组装机、不换配方、不手搓，忽略运输、供电、化工、熔炼、上下游等待，并允许把预热算入可生产时间。每台二级组装机四分钟有 180 配方秒。要造 48 个蓝瓶至少要 4 台蓝瓶、3 台发动机、3 台高级电路，另需齿轮、电子电路和铜线各 1 台。库存 10 台的上界是 36 个，实际布局使用 8 台。此上界不适用于切换配方或开局自行制造更多设备的方案。
+运行 `uv run --no-sync python scripts/blue_bound.py` 检查固定配方的乐观上界。假设不增建组装机、不换配方、不手搓，忽略运输、供电、化工、熔炼、上下游等待，并允许把预热算入可生产时间。每台二级组装机四分钟有 180 配方秒。要造 48 个蓝瓶至少要 4 台蓝瓶、3 台发动机、3 台高级电路，另需齿轮、电子电路和铜线各 1 台。库存 10 台的上界是 36 个，实际布局使用 8 台。此上界不适用于切换配方或开局自行制造更多设备的方案。
 
 ## 分阶段挑战（灰、蓝、紫、黄）
 
 在本机配置好的 headless 环境下，依次运行以下命令。每局独立加载同一原始存档，校验哈希与开局状态。各运行使用同一端口，需串行。
 
 ```bash
-uv run --no-sync python campaign.py gray
-uv run --no-sync python campaign.py blue
-uv run --no-sync python campaign.py purple
-uv run --no-sync python campaign.py yellow
+uv run --no-sync python scripts/campaign.py gray
+uv run --no-sync python scripts/campaign.py blue
+uv run --no-sync python scripts/campaign.py purple
+uv run --no-sync python scripts/campaign.py yellow
 ```
 
 ### 两种时间口径
@@ -100,19 +100,19 @@ uv run --no-sync python campaign.py yellow
 
 ### 成品存档核验
 
-运行 `uv run --no-sync python verify_campaign.py`，分别重载四个成品存档的副本，读取游戏原生生产统计和箱内数量，与报告最终读数、种子和时间逐项核对，写入 `result/campaign/campaign-audit.json`。运行 `uv run --no-sync python -m unittest -q` 检查已存报告的窗口长度、产量差值、库存和黄瓶原料扣减。单元测试本身无需启动服务器。
+运行 `uv run --no-sync python scripts/verify_campaign.py`，分别重载四个成品存档的副本，读取游戏原生生产统计和箱内数量，与报告最终读数、种子和时间逐项核对，写入 `result/campaign/campaign-audit.json`。运行 `uv run --no-sync python -m unittest -q` 检查已存报告的窗口长度、产量差值、库存和黄瓶原料扣减。单元测试本身无需启动服务器。
 
 ## 黄瓶 makespan 实测比较
 
 在项目目录串行启动三次 Factorio，再从实测记录生成交互甘特图并独立重复求解 10 次。
 
 ```bash
-uv run --no-sync python yellow_run.py
-uv run --no-sync python yellow_report.py
+uv run --no-sync python scripts/yellow_run.py
+uv run --no-sync python scripts/yellow_report.py
 uv run --no-sync python -m unittest -q
 ```
 
-单独运行可用 `uv run --no-sync python yellow_run.py milp`，参数还支持 greedy、cp_sat。各实测写入 `result/yellow/` 下对应 JSON 与 .lab/factorio/saves/yellow-方法名.zip。timeline.html 显示三次实测的相对时间。图中求解耗时为当次运行，planning-times.json 记录另外 10 次离线求解的耗时及与当次方案相同的次数。
+单独运行可用 `uv run --no-sync python scripts/yellow_run.py milp`，参数还支持 greedy、cp_sat。各实测写入 `result/yellow/` 下对应 JSON 与 .lab/factorio/saves/yellow-方法名.zip。timeline.html 显示三次实测的相对时间。图中求解耗时为当次运行，planning-times.json 记录另外 10 次离线求解的耗时及与当次方案相同的次数。
 
 ### 目标与可行性
 
@@ -120,13 +120,13 @@ uv run --no-sync python -m unittest -q
 
 最小化从原始 tick 到第三个正式窗口结束的游戏时间。即使提前完成，仍计满 60 秒预热及 180 秒验收。每个正式窗口要求新增产量、入箱量各至少 16。单独检查游戏原生累计产量。未通过验收的排程不参与排名。游戏暂停时的脚本执行和求解器墙钟时间单独处理。
 
-yellow_schedule.py 将备料建模为作业车间调度问题。每批有开始时间、估计工期和前置批次，同设备组内不重叠，组间允许并行。组间只在整批完成时转移产出。化工部分沿用先塑料再取硫的保守顺序。两种精确模型都使用各设备组的最早释放时间、总工作量、最短后续路径之和作为下界。固定的 14400 tick 验收时间在求解后加回。
+libs/yellow_schedule.py 将备料建模为作业车间调度问题。每批有开始时间、估计工期和前置批次，同设备组内不重叠，组间允许并行。组间只在整批完成时转移产出。化工部分沿用先塑料再取硫的保守顺序。两种精确模型都使用各设备组的最早释放时间、总工作量、最短后续路径之和作为下界。固定的 14400 tick 验收时间在求解后加回。
 
 - Greedy 按最早可以开工、同时间优先最长加工时间安排批次。
 - MILP 用 SCIP 建立连续开始时间、二元先后变量与大 M 互斥约束。上界取贪心工期。
 - CP-SAT 用定长区间和 NoOverlap 约束。两个精确求解器都使用单线程、随机种子 42 和 30 秒上限。
 
-yellow_run.py 保留模型给出的设备顺序，在前置任务真实完工后尽早开工。额外等待按游戏 tick 记入。实际电力和流体状态由游戏处理，调度模型未逐 tick 建模。最优性证明只适用于给定批次、设备分组和工期估计。两种精确排程的模型值均为 184692 tick，实测为 184694 tick。两个铁板批次的等待时间向上取整各增加了 1 tick。
+libs/dispatch.py 保留模型给出的设备顺序，在前置任务真实完工后尽早开工。额外等待按游戏 tick 记入。实际电力和流体状态由游戏处理，调度模型未逐 tick 建模。最优性证明只适用于给定批次、设备分组和工期估计。两种精确排程的模型值均为 184692 tick，实测为 184694 tick。两个铁板批次的等待时间向上取整各增加了 1 tick。
 
 |方法|备料游戏秒|总游戏秒|正式窗口入箱|10 次离线求解中位数|
 |---|---:|---:|---|---:|
@@ -143,7 +143,7 @@ yellow_run.py 保留模型给出的设备顺序，在前置任务真实完工后
 从项目根目录运行以下命令可重新录制一个已有的排程。milp 可换为 greedy 或 cp_sat。录制需要本地 Factorio 与基准存档，打包步骤需要 factorio/timelapse-viewer/viewer.js。
 
 ```bash
-uv run --no-sync python record_replay.py milp
+uv run --no-sync python scripts/record_replay.py milp
 uv run --no-sync python replay/build.py milp
 ```
 
@@ -161,7 +161,7 @@ systemctl --user status factorio-replay
 systemctl --user stop factorio-replay
 ```
 
-也可前台运行 `python3 replay/serve.py --port 8090`。录制新数据使用 `uv run --no-sync python record_replay.py cp_sat` 等命令，播放已有录制不依赖运行中的游戏服务器。
+也可前台运行 `python3 replay/serve.py --port 8090`。录制新数据使用 `uv run --no-sync python scripts/record_replay.py cp_sat` 等命令，播放已有录制不依赖运行中的游戏服务器。
 
 ### npm 开发入口
 

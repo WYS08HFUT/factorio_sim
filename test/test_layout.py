@@ -1,9 +1,10 @@
 import json
-from pathlib import Path
 import unittest
-from layout import plan, candidate, footprint, drill, oven, belt, arm, S, steps
 
-data = json.loads(Path("instance.json").read_text())
+from libs.experiment_paths import INSTANCE
+from libs.layout import plan, candidate, footprint, drill, oven, belt, arm, S, steps
+
+data = json.loads(INSTANCE.read_text())
 
 
 class LayoutTests(unittest.TestCase):

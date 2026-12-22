@@ -1,11 +1,17 @@
-import hashlib, json, shutil
-from pathlib import Path
-from experiment_paths import RESULT, output
-from capture import server, home, lua, state
-from play import advance, PLACE
+if not __package__:
+    import _bootstrap
+
+import hashlib
+import json
+import shutil
+
 from fle.eval.tasks.task_definitions.lab_play.throughput_tasks import (
     chemical_science_pack_throughput as task,
 )
+
+from libs.capture import server, home, lua, state
+from libs.deployment import advance, PLACE
+from libs.experiment_paths import BASELINE, INSTANCE, RESULT, output
 
 N, E, S, W = 0, 4, 8, 12
 
@@ -148,8 +154,8 @@ for _,e in ipairs(storage.science) do
 
 
 def run():
-    data = json.loads(Path("instance.json").read_text())
-    src = Path(".lab/baseline.zip")
+    data = json.loads(INSTANCE.read_text())
+    src = BASELINE
     if hashlib.sha256(src.read_bytes()).hexdigest() != data["sha256"]:
         raise ValueError("baseline")
     p = home / "saves/blue.zip"

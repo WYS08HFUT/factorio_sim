@@ -2,20 +2,20 @@
 
 import json
 import unittest
-from pathlib import Path
-from experiment_paths import CAMPAIGN
 
-ROOT = Path(__file__).resolve().parent
+from libs.experiment_paths import CAMPAIGN, INSTANCE
 
 
 class CampaignReports(unittest.TestCase):
     def test_windows(self):
-        baseline = json.loads((ROOT / "instance.json").read_text())
+        baseline = json.loads(INSTANCE.read_text())
         for level in ["gray", "blue", "purple", "yellow"]:
             with self.subTest(level=level):
                 path = CAMPAIGN / f"staged-{level}.json"
                 if not path.exists():
-                    self.skipTest(f"run campaign.py {level} to generate the report")
+                    self.skipTest(
+                        f"run scripts/campaign.py {level} to generate the report"
+                    )
                 r = json.loads(path.read_text())
                 self.assertEqual(r["snapshot"], baseline["sha256"])
                 self.assertEqual(r["seed"], 44340)
@@ -49,7 +49,7 @@ class CampaignReports(unittest.TestCase):
     def test_yellow_components(self):
         path = CAMPAIGN / "staged-yellow.json"
         if not path.exists():
-            self.skipTest("run campaign.py yellow to generate the report")
+            self.skipTest("run scripts/campaign.py yellow to generate the report")
         r = json.loads(path.read_text())
         before = r["stages"][-2]["stock"]
         after = r["stages"][-1]["stock"]

@@ -1,5 +1,7 @@
 # Factorio 工厂建模与生产调度
 
+中文 · [English](README.en.md)
+
 在同一张地图、同一批设备和相同初始库存下，怎样更早交付一批科技包？本项目把问题拆成**产能规划、二维布局、生产调度**三步，用 OR-Tools 求解，再由 Factorio 实际运行生产线，检查每分钟的产量和入箱量。
 
 [建模与求解](docs/modeling.md) · [实验复现与回放](docs/experiments.md) · [早期选题调研](docs/RECOMMENDATIONS.md) · [引用与致谢](#引用与致谢)
@@ -23,17 +25,17 @@
 在本目录执行。上层 uv 项目已声明 Python 3.14、FLE 和 OR-Tools 依赖。首次配置环境时先在 uv 项目根目录运行 `uv sync`。已有环境可直接运行以下离线实验。
 
 ```bash
-uv run --no-sync python benchmark.py       # 铁板产能规划
-uv run --no-sync python yellow_schedule.py # 黄瓶三种排程，无需启动游戏
+uv run --no-sync python scripts/benchmark.py       # 铁板产能规划
+uv run --no-sync python scripts/yellow_schedule.py # 黄瓶三种排程，无需启动游戏
 uv run --no-sync python -m unittest -v
 ```
 
 实机复现需要 Factorio 2.0.73 Headless 和与 `instance.json` 匹配的 `.lab/baseline.zip`。新环境按[实验指南](docs/experiments.md)准备基准。新建基准会更新输入，跨算法比较必须共用同一份存档。
 
 ```bash
-uv run --no-sync python yellow_run.py          # 依次实测三种方法
-uv run --no-sync python yellow_report.py       # 生成 result/yellow/timeline.html
-uv run --no-sync python record_replay.py milp  # 录制已实测的 MILP 排程
+uv run --no-sync python scripts/yellow_run.py          # 依次实测三种方法
+uv run --no-sync python scripts/yellow_report.py       # 生成 result/yellow/timeline.html
+uv run --no-sync python scripts/record_replay.py milp  # 录制已实测的 MILP 排程
 npm run dev                                   # 回放服务，端口 8091
 ```
 
@@ -48,15 +50,20 @@ git -C factorio checkout 80d8d4385ca68e29b29d87d1509ca7c2246bc9f8
 
 ## 代码与数据
 
+- [libs/](libs/) 存放可复用的模型与游戏接口。铁板求解见 [capacity.py](libs/capacity.py)。黄瓶由 [yellow_schedule.py](libs/yellow_schedule.py) 排程，再由 [dispatch.py](libs/dispatch.py) 按实际游戏进度执行。
+- [scripts/](scripts/) 存放实验入口。支持直接运行脚本，也支持模块方式，例如 `uv run --no-sync python -m scripts.yellow_schedule`。
+- [test/](test/) 存放单元测试和实测报告回归测试。运行 `uv run --no-sync python -m unittest discover -s test -v`。缺少本地实验数据时，依赖这些数据的检查会跳过。
+- [replay/](replay/) 独立维护回放服务、离线打包工具和前端资源。保留 `replay/serve.py` 供 systemd 和 npm 启动。
+
 | 入口 | 用途 |
 |---|---|
-| [capture.py](capture.py)、[lab.py](lab.py)、[instance.json](instance.json) | 初始化环境、提取固定输入、验证存档 |
-| [benchmark.py](benchmark.py)、[layout.py](layout.py)、[play.py](play.py) | 铁板产能、布局、实机验收 |
-| [science.py](science.py)、[green.py](green.py)、[blue.py](blue.py)、[blue_bound.py](blue_bound.py) | 红绿蓝瓶固定生产线与蓝瓶产能上界 |
-| [campaign.py](campaign.py)、[verify_campaign.py](verify_campaign.py) | 分阶段备料、原生生产统计核验 |
-| [yellow_schedule.py](yellow_schedule.py)、[yellow_run.py](yellow_run.py)、[yellow_report.py](yellow_report.py) | 黄瓶排程、事件驱动执行、实测甘特图 |
-| [record_replay.py](record_replay.py)、[replay/](replay/) | 实际状态采样、只读回放服务与 Canvas 地图 |
-| [experiment_paths.py](experiment_paths.py)、`test_*.py` | 结果路径和回归测试 |
+| [capture.py](scripts/capture.py)、[lab.py](scripts/lab.py)、[instance.json](instance.json) | 初始化环境、提取固定输入、验证存档 |
+| [benchmark.py](scripts/benchmark.py)、[layout.py](libs/layout.py)、[play.py](scripts/play.py) | 铁板产能、布局、实机验收 |
+| [science.py](scripts/science.py)、[green.py](scripts/green.py)、[blue.py](scripts/blue.py)、[blue_bound.py](scripts/blue_bound.py) | 红绿蓝瓶固定生产线与蓝瓶产能上界 |
+| [campaign.py](scripts/campaign.py)、[verify_campaign.py](scripts/verify_campaign.py) | 分阶段备料、原生生产统计核验 |
+| [yellow_schedule.py](scripts/yellow_schedule.py)、[yellow_run.py](scripts/yellow_run.py)、[yellow_report.py](scripts/yellow_report.py) | 黄瓶排程、事件驱动执行、实测甘特图 |
+| [record_replay.py](scripts/record_replay.py)、[replay/](replay/) | 实际状态采样、只读回放服务与 Canvas 地图 |
+| [experiment_paths.py](libs/experiment_paths.py)、[test/](test/) | 结果路径和回归测试 |
 
 以下目录由 Git 忽略。保留在本地的 `instance.json` 是离线输入，随源码管理。
 

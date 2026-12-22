@@ -214,8 +214,3 @@ def solve(method):
         predicted_ticks=span(j, x) + CHECK,
         bound_ticks=None if bound is None else round(bound) + CHECK,
     )
-
-
-if __name__ == "__main__":
-    for method in METHODS:
-        print(solve(method), flush=True)

@@ -1,10 +1,5 @@
 """Steady-state iron plate capacity bound for the burner production chain."""
 
-import json
-import statistics
-import time
-from pathlib import Path
-from experiment_paths import RESULT, output
 from ortools.linear_solver import pywraplp
 
 SOLVERS = {"Greedy": None, "LP": "GLOP", "MILP": "SCIP"}
@@ -95,35 +90,3 @@ def solve(data, name):
         capacity_per_window=capacity,
         coal_at_quota_240s=windows * sum(q * f / r for f, r in zip(fuel, rates)),
     )
-
-
-def main():
-    data = json.loads(Path("instance.json").read_text())
-    rows = []
-    for quota in [data["quota"], 19, 32, 60, 120, 188]:
-        for name in SOLVERS:
-            case = dict(data, quota=quota)
-            plan = solve(case, name)
-            timings = []
-            for _ in range(30):
-                start = time.perf_counter_ns()
-                repeat = solve(case, name)
-                timings.append((time.perf_counter_ns() - start) / 1e6)
-                if repeat != plan:
-                    raise RuntimeError("non-repeatable result")
-            row = dict(
-                quota=quota,
-                solver=name,
-                median_ms=round(statistics.median(timings), 5),
-                **plan
-            )
-            rows.append(row)
-            print(row)
-    output(RESULT / "benchmark.json").write_text(
-        json.dumps(dict(snapshot=data["sha256"], repeats=30, rows=rows), indent=2)
-        + "\n"
-    )
-
-
-if __name__ == "__main__":
-    main()

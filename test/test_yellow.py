@@ -1,10 +1,10 @@
 """Cross-check solver certificates, actual dispatch, and native counters."""
 
 import json
-from pathlib import Path
-from experiment_paths import YELLOW
 import unittest
-from yellow_schedule import (
+
+from libs.experiment_paths import INSTANCE, YELLOW
+from libs.yellow_schedule import (
     METHODS,
     CHECK,
     jobs,
@@ -14,8 +14,6 @@ from yellow_schedule import (
     validate,
     workload_bound,
 )
-
-ROOT = Path(__file__).resolve().parent
 
 
 class Yellow(unittest.TestCase):
@@ -31,13 +29,15 @@ class Yellow(unittest.TestCase):
                 self.assertEqual(length, workload_bound(j))
 
     def test_runs(self):
-        base = json.loads((ROOT / "instance.json").read_text())
+        base = json.loads(INSTANCE.read_text())
         j = jobs()
         for method in METHODS:
             with self.subTest(method=method):
                 path = YELLOW / f"{method}.json"
                 if not path.exists():
-                    self.skipTest(f"run yellow_run.py {method} to generate the report")
+                    self.skipTest(
+                        f"run scripts/yellow_run.py {method} to generate the report"
+                    )
                 r = json.loads(path.read_text())
                 self.assertEqual(r["snapshot"], base["sha256"])
                 self.assertEqual(r["initial_tick"], base["tick"])

@@ -1,10 +1,18 @@
 """Re-execute one recorded yellow schedule on a disposable copy. No game mod."""
 
-import hashlib, json, shutil, sys
-from pathlib import Path
-from experiment_paths import REPLAYS, output
-from campaign import Lab, home, lua, server, state
-from yellow_run import execute, jobs, OUT, RECIPE, METHODS
+if not __package__:
+    import _bootstrap
+
+import hashlib
+import json
+import shutil
+import sys
+
+from libs.campaign import Lab
+from libs.capture import home, lua, server, state
+from libs.dispatch import execute, RECIPE
+from libs.experiment_paths import BASELINE, INSTANCE, REPLAYS, YELLOW, output
+from libs.yellow_schedule import jobs, METHODS
 
 SAMPLE = """
 local row={tick=game.tick,stock=b,units={},stored=0}
@@ -44,14 +52,14 @@ class RecordingLab(Lab):
 
 
 def record(method):
-    report = json.loads((OUT / f"{method}.json").read_text())
-    base = Path(".lab/baseline.zip")
+    report = json.loads((YELLOW / f"{method}.json").read_text())
+    base = BASELINE
     if hashlib.sha256(base.read_bytes()).hexdigest() != report["snapshot"]:
         raise ValueError("snapshot")
     save = home / "saves/recording.zip"
     shutil.copyfile(base, save)
     with server(save, simulate=True) as c:
-        original = json.loads(Path("instance.json").read_text())
+        original = json.loads(INSTANCE.read_text())
         if any(original[k] != v for k, v in state(c).items()):
             raise ValueError("initial state")
         l = RecordingLab(c)

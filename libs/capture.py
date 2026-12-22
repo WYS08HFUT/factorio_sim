@@ -1,21 +1,28 @@
 """Capture FLE lab state with the standalone headless server."""
 
-import json, time, shutil, subprocess, hashlib
-from pathlib import Path
-from experiment_paths import LOGS, output as output_path
+import hashlib
+import json
+import shutil
+import subprocess
+import time
 from contextlib import contextmanager
+from pathlib import Path
+
 from factorio_rcon import RCONClient
+from fle.cluster import run_envs
 from fle.env import FactorioInstance
-from fle.eval.tasks.throughput_task import (
-    LAB_PLAY_POPULATED_STARTING_INVENTORY as inventory,
-)
 from fle.eval.tasks.task_definitions.lab_play.throughput_tasks import (
     iron_plate_throughput as task,
 )
-from lab import generate, run_envs
+from fle.eval.tasks.throughput_task import (
+    LAB_PLAY_POPULATED_STARTING_INVENTORY as inventory,
+)
+
+from libs.experiment_paths import LAB_DIR, LOGS, output as output_path
+from libs.lab import generate
 
 seed = 44340
-home = Path(".lab/factorio").resolve()
+home = LAB_DIR / "factorio"
 cluster = Path(run_envs.__file__).parent
 scenario = "default_lab_scenario"
 port = 27091
@@ -164,34 +171,3 @@ def verify(expected, source, count):
                 )
         print("replay", i + 1, flush=True)
     return digest
-
-
-if __name__ == "__main__":
-    import argparse
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--verify", action="store_true")
-    args = parser.parse_args()
-    output = Path("instance.json")
-    baseline = Path(".lab/baseline.zip").resolve()
-    if args.verify:
-        recorded = json.loads(output.read_text())
-        if hashlib.sha256(baseline.read_bytes()).hexdigest() != recorded["sha256"]:
-            raise ValueError("snapshot hash mismatch")
-        for k in ["task", "quota", "window", "scenario", "sha256", "replays"]:
-            recorded.pop(k)
-        verify(recorded, baseline, 10)
-    else:
-        expected = create()
-        source = home / "saves/default_lab_scenario.zip"
-        digest = verify(expected, source, 10)
-        expected.update(
-            task=task.task_key,
-            quota=task.quota,
-            window=task.holdout_wait_period,
-            scenario=scenario,
-            sha256=digest,
-            replays=10,
-        )
-        shutil.copyfile(source, baseline)
-        output.write_text(json.dumps(expected, sort_keys=True) + "\n")

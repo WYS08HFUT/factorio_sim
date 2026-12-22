@@ -1,12 +1,14 @@
 """Independently reopen finished saves and audit game-native production counters."""
 
+if not __package__:
+    import _bootstrap
+
 import json
 import shutil
-from pathlib import Path
-from experiment_paths import CAMPAIGN, output
 
-from campaign import levels
-from capture import home, lua, server
+from libs.campaign import levels
+from libs.capture import home, lua, server
+from libs.experiment_paths import CAMPAIGN, output
 
 
 def verify(level):
@@ -45,4 +47,6 @@ def verify(level):
 
 if __name__ == "__main__":
     results = {level: verify(level) for level in levels}
-    output(CAMPAIGN / "campaign-audit.json").write_text(json.dumps(results, indent=2) + "\n")
+    output(CAMPAIGN / "campaign-audit.json").write_text(
+        json.dumps(results, indent=2) + "\n"
+    )

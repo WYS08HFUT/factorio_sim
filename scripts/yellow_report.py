@@ -1,9 +1,12 @@
 """Build a standalone comparison from measured game ticks."""
 
+if not __package__:
+    import _bootstrap
+
 import json
-from pathlib import Path
-from experiment_paths import YELLOW
-from yellow_schedule import METHODS
+
+from libs.experiment_paths import ROOT, YELLOW
+from libs.yellow_schedule import METHODS
 
 out = YELLOW
 names = ["Greedy", "MILP · SCIP", "CP-SAT"]
@@ -73,7 +76,9 @@ button,select{padding:7px 12px;border:none;border-radius:6px;cursor:pointer}#pla
 </style><nav><button id=play>▶ 播放</button><button id=reset>回到起点</button>
 <select id=speed aria-label="播放倍速"><option value=1>1×</option><option value=10>10×</option><option selected value=60>60×</option><option value=120>120×</option></select>
 <span id=time>00:00</span><input type=range min=0 id=seek aria-label="游戏时间" max=MAXTICK><button id=finish>跳到最早预热</button></nav>
-<p>点击色块可跳到该工序起点。入箱数按 60 秒采样显示，浅色为尚未开始的工序。</p>""".replace("MAXTICK",str(max(r["makespan_ticks"] for r in runs)))
+<p>点击色块可跳到该工序起点。入箱数按 60 秒采样显示，浅色为尚未开始的工序。</p>""".replace(
+        "MAXTICK", str(max(r["makespan_ticks"] for r in runs))
+    )
     end = 3600 * 60
     for r, name in zip(runs, names):
         windows = " / ".join(str(x["stored_delta"]) for x in r["measurements"][2:])
@@ -118,7 +123,7 @@ button,select{padding:7px 12px;border:none;border-radius:6px;cursor:pointer}#pla
         page += f"<output>备料 {duration(r['setup_ticks'])}　预热与验收 04:00　游戏原生累计产量 {r['native']}</output></section>"
     page += """<p>备料采用脚本即时转运。各色块包含等待机器产出的时间。上图不计入求解器墙钟耗时。</p>
 <script>for(const b of document.querySelectorAll('.bar')){let o=b.closest('section').querySelector('output'),t=o.textContent;b.onfocus=b.onmouseenter=()=>o.textContent=b.title;b.onblur=b.onmouseleave=()=>o.textContent=t}</script></html>"""
-    js = Path(__file__).with_name("yellow_playback.js").read_text()
+    js = (ROOT / "replay" / "yellow_playback.js").read_text()
     page = page.replace("</html>", "<script>" + js + "</script></html>")
     (out / "timeline.html").write_text(page)
 
@@ -126,7 +131,7 @@ button,select{padding:7px 12px;border:none;border-radius:6px;cursor:pointer}#pla
 def timings(repeats=10):
     """Measure planning separately from RCON and the simulation."""
     from statistics import median
-    from yellow_schedule import solve
+    from libs.yellow_schedule import solve
 
     data = {}
     for method in METHODS:

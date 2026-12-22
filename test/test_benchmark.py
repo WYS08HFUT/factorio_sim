@@ -2,11 +2,11 @@ import hashlib
 import json
 import math
 import unittest
-from pathlib import Path
-from experiment_paths import RESULT
-from benchmark import solve, SOLVERS
 
-data = json.loads(Path("instance.json").read_text())
+from libs.capacity import solve, SOLVERS
+from libs.experiment_paths import BASELINE, INSTANCE, RESULT
+
+data = json.loads(INSTANCE.read_text())
 
 
 class CapacityTests(unittest.TestCase):
@@ -27,11 +27,11 @@ class CapacityTests(unittest.TestCase):
     def test_saved_benchmark(self):
         path = RESULT / "benchmark.json"
         if not path.exists():
-            self.skipTest("run benchmark.py to generate the report")
+            self.skipTest("run scripts/benchmark.py to generate the report")
         self.assertEqual(json.loads(path.read_text())["snapshot"], data["sha256"])
 
     def test_snapshot(self):
-        path = Path(".lab/baseline.zip")
+        path = BASELINE
         if not path.exists():
             self.skipTest("local snapshot absent")
         self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), data["sha256"])
