@@ -1,0 +1,13 @@
+# Dedicated Factorio installation, local saves and credentials
+/.lab/
+# Separate upstream checkout (see README)
+/factorio/
+# Generated experiment artifacts
+/result/
+/logs/
+*.log
+# Local tools
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/

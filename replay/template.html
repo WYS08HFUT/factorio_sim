@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>黄瓶 · Factory Replay</title>
+<style>
+*{box-sizing:border-box}body{background:#111216;color:#ebece6;font:14px system-ui;margin:0;display:grid;height:100dvh;grid-template-rows:auto 1fr auto}
+header,footer,.line{display:flex;align-items:center;gap:12px}header,footer{padding:16px 22px;background:#202229;flex-wrap:wrap}
+h1{font-size:17px;margin:0 auto 0 0;letter-spacing:.4px}b{color:#f4cb65}
+button,select{font:inherit;color:inherit;border:1px solid #454957;background:#2b2e37;border-radius:6px;padding:8px 12px;cursor:pointer}
+button:hover,select:hover{border-color:#edc260}#play{background:#ffcf68;color:#191920;font-weight:bold;min-width:94px}
+main{position:relative;min-height:0;overflow:hidden}canvas{display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+aside,#tip,#help{position:absolute;background:#10131bee;border:1px solid #383a43;padding:14px;border-radius:10px;pointer-events:none}
+aside{top:16px;left:16px;width:210px}#tip{white-space:pre-line;line-height:1.65;max-width:300px;box-shadow:0 5px 20px #0008}
+#help{right:14px;bottom:12px;color:#b8bfcd;font-size:12px;padding:8px}
+#seek{flex:1;min-width:180px;accent-color:#ffcf68;cursor:pointer}#clock{font:16px monospace}
+small{font-size:12px;color:#aeb6c6}#active{line-height:1.7;color:#9ce0cd;margin:7px 0 14px}
+.line{justify-content:space-between;margin:7px 0;font-variant-numeric:tabular-nums}
+#count{font-size:24px}hr{border:0;border-top:1px solid #373b45;margin:14px 0}
+@media(max-width:740px){header,footer{padding:8px;gap:5px}aside{width:auto;padding:8px;top:6px;left:6px;font-size:12px}#help,#stocks,hr,header small{display:none}#active{margin:2px;max-width:170px}#count{font-size:16px}button,select{padding:6px}#seek{order:-1;flex-basis:100%}}
+#notice{position:absolute;z-index:4;top:10px;left:50%;transform:translateX(-50%);background:#363e49;padding:10px;border-radius:6px}select{max-width:230px}
+</style>
+<header><h1><b>◆</b> Factory Replay　<small id="meta"></small></h1>
+<label id="library">录制　<select id="run"></select></label>
+<button id="refresh" title="重新扫描录制文件">刷新</button>
+<label>检查点　<select id="cp"></select></label><button id="mark">保存检查点</button><button id="fit">全图</button><button id="focusArea">生产区</button></header>
+<main><div id="notice" role="status">正在加载录制…</div><canvas id="canvas"></canvas>
+<aside><small id="sample"></small><div id="active"></div>
+<div class="line">黄瓶入箱<b id="count"></b></div><div class="line">累计生产<span id="made"></span></div>
+<hr><div id="stocks"></div></aside>
+<div id="tip" hidden></div><div id="help">滚轮缩放 · 拖动平移 · 悬停查看设备 · 绿点表示工作中</div></main>
+<footer><button id="play">▶ 播放</button><button id="back" title="返回选定检查点">↺ 返回</button>
+<span id="clock"></span><input type="range" min="0" value="0" id="seek" aria-label="回放时间">
+<select id="rate" aria-label="倍速"><option>1</option><option>5</option><option>15</option><option selected>60</option><option>120</option></select></footer>
+<script src="/engine.js"></script>
+<script src="/player.js"></script></html>

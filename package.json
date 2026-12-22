@@ -1,0 +1,7 @@
+{
+  "name": "factorio-replay",
+  "private": true,
+  "scripts": {
+    "dev": "python3 replay/serve.py --port 8091"
+  }
+}
