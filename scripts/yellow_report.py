@@ -4,9 +4,11 @@ if not __package__:
     import _bootstrap
 
 import json
+from dataclasses import asdict
 
 from libs.experiment_paths import ROOT, YELLOW
-from libs.yellow_schedule import METHODS
+from libs.yellow_certificate import certificate
+from libs.yellow_model import CHECK, METHODS, jobs
 
 out = YELLOW
 names = ["Greedy", "MILP · SCIP", "CP-SAT"]
@@ -54,12 +56,41 @@ def duration(ticks):
     return f"{minutes:02d}:{rest/60:05.2f}"
 
 
+def proof_note(runs):
+    """Only annotate reports that match the current fixed model and window."""
+    model = json.loads(json.dumps({k: asdict(v) for k, v in jobs().items()}))
+    if not runs or any(
+        r.get("model") != model
+        or r["makespan_ticks"] - r["setup_ticks"] != CHECK
+        for r in runs
+    ):
+        return ""
+    try:
+        proof = certificate()
+    except ValueError:
+        # A changed model may no longer have this optimal witness.
+        return ""
+    release, workload, tail = proof["iron_first_kiln_bound"]
+    copper_release = proof["copper_first_kiln_bound"][0]
+    penalty = proof["copper_first_penalty_at_least_ticks"]
+    return (
+        "<aside class=proof><h2>模型解释 · 采矿顺序下界（非实测）</h2>"
+        f"<p>共享熔炉需串行加工 {workload:,} tick，最后一批结束后至少还需 "
+        f"{tail:,} tick。先铁后铜可在 {release:,} tick 开始冶炼，"
+        f"先铜后铁最早在 {copper_release:,} tick 开始。"
+        f"含验收的模型最优值为 {proof['optimal_ticks']:,} tick；先铜后铁的"
+        f"任何可行排程至少为 {proof['copper_first_lower_bound_ticks']:,} tick，"
+        f"即至少慢 {penalty / 60:g} 游戏秒。"
+        "这不是单独改变实测采矿顺序的收益，也不替代下方的游戏实测。</p></aside>"
+    )
+
+
 def render():
     runs = [json.loads((out / f"{m}.json").read_text()) for m in METHODS]
     page = """<!DOCTYPE html><html lang=zh-CN><meta charset=utf-8><title>黄瓶排程实测</title>
 <style>
 body{background:#f6f6f2;color:#18323b;font:15px system-ui;margin:3% auto;width:92%;max-width:1250px}
-h1{letter-spacing:-1px}p{line-height:1.7}section{padding:14px 24px;background:white;border-radius:14px;margin:18px 0}
+h1{letter-spacing:-1px}p{line-height:1.7}section,.proof{padding:14px 24px;background:white;border-radius:14px;margin:18px 0}
 h2{font-size:18px}strong{float:right;font-variant-numeric:tabular-nums}
 .row{display:grid;grid-template-columns:90px 1fr;line-height:26px;font-size:13px}
 .grid{position:relative;background:linear-gradient(to right,#ddd 1px,transparent 1px) 0/16.6666667%}
@@ -79,6 +110,7 @@ button,select{padding:7px 12px;border:none;border-radius:6px;cursor:pointer}#pla
 <p>点击色块可跳到该工序起点。入箱数按 60 秒采样显示，浅色为尚未开始的工序。</p>""".replace(
         "MAXTICK", str(max(r["makespan_ticks"] for r in runs))
     )
+    page += proof_note(runs)
     end = 3600 * 60
     for r, name in zip(runs, names):
         windows = " / ".join(str(x["stored_delta"]) for x in r["measurements"][2:])
