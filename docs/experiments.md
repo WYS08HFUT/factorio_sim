@@ -136,6 +136,8 @@ libs/dispatch.py 保留模型给出的设备顺序，在前置任务真实完工
 
 每种方法实机运行一次，另外 10 次仅重复建模和求解，均复现了对应排程。此前 `result/campaign/staged-yellow.json` 的串行基线总用时 5828.08 游戏秒。与串行基线比较包含了并行执行和拆批带来的收益，三种方法之间的比较则固定上述条件。
 
+可单独运行 `python3 -m scripts.yellow_certificate` 查看不依赖 OR-Tools 或游戏的[最优性证书](modeling.md#采矿顺序为何影响最优值无需求解器的证书)。甘特图仅在三份报告的批次模型和验收时长与当前模型一致时附加“模型解释”，与实际时间轴分开显示。
+
 ## 单地图 Factory Replay
 
 直接用浏览器打开 `result/replay/milp.html`。选择检查点后点播放，返回键回到所选起点。滚轮缩放、拖动地图或时间轴，悬停查看设备与配方。地图渲染来自本项目下的 Huzoc Factory Timelapse viewer。HTML 已内嵌数据，离线打开即可。

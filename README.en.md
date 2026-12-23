@@ -20,6 +20,8 @@ All three methods start from the same baseline save of `default_lab_scenario` wi
 
 MILP and CP-SAT each saved **351.67 seconds of game time (10.25%)** over Greedy. All three used the same final assembly line and delivered the same number of packs. The difference came from the order of upstream jobs. Both optimized schedules started electric engine units and processing units earlier, reducing the wait for the last batch of ingredients.
 
+**Model insight:** mining iron before copper releases the shared kilns earlier. Under the fixed batch model, any copper-first schedule is at least 88 game seconds slower than the optimum. Run `python3 -m scripts.yellow_certificate` with only the Python standard library to verify the 184,692-tick optimum and the copper-first lower bound ([derivation](docs/modeling.md#采矿顺序为何影响最优值无需求解器的证书)). This is a model result, not an additional Factorio measurement.
+
 Game times come from one complete Factorio run per method. Offline timings are medians of 10 additional runs per method. During preparation, scripts transfer items instantly and use unlimited intermediate storage. The factory runs automatically for the final four minutes. These results apply to the chosen batch sizes, equipment groups, and transfer assumptions. They establish neither long-term steady-state throughput nor a global optimum for the map.
 
 ## Quick start
